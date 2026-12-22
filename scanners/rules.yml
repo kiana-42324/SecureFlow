@@ -1,0 +1,23 @@
+rules:
+  - id: js-dynamic-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Dynamic evaluation requires review; avoid interpreting untrusted input as code.
+    metadata:
+      cwe: CWE-95
+    patterns:
+      - pattern: eval(...)
+  - id: react-raw-html
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Verify that raw HTML input is trusted or sanitized.
+    metadata:
+      cwe: CWE-79
+    pattern: <... dangerouslySetInnerHTML={$VALUE} ... />
+  - id: js-insecure-http-fetch
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Cleartext HTTP request; assess transport protection.
+    metadata:
+      cwe: CWE-319
+    pattern: fetch("http://...", ...)
