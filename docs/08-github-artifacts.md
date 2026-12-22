@@ -19,3 +19,8 @@ PYTHONPATH=backend python -m secureflow.artifacts --repo OWNER/REPO --archive /p
 ```
 
 GitHub의 [Artifacts REST API](https://docs.github.com/en/rest/actions/artifacts) 참고. 현재는 GitHub 연결 도구의 읽기 권한을 이용해 실물 산출물을 검증하는 경로와, 사용자가 직접 주입할 최소 권한 토큰으로 실행하는 CLI를 구분한다. 인증 토큰이 없는 환경에서 API 요청을 실제 수행했다고 주장하지 않는다.
+
+## 원격 통합 검증 설계
+개인 토큰을 요구하지 않는 실제 REST 통합 테스트를 위해 별도의 `workflow_run` 검증을 추가했다. 자체 비공개 저장소 main의 push 또는 수동 보안 검사만 대상으로 제한하고, Actions read 및 contents read의 GitHub 실행 토큰을 사용한다. 독립 SQLite DB를 실행해 실제 artifact를 두 번 수집하고 두 검사 레코드만 남는지 검증한다. 이 테스트의 DB는 CI 실행 후 폐기된다. 사용자의 지속적 로컬 수집에는 앞서 설명한 최소 권한 토큰과 `--watch`가 필요하다.
+
+로컬 테스트는 SQLite와 PostgreSQL 17.12 각각 13/13 통과했다. 원격 PostgreSQL 서비스 테스트와 artifact import verification 결과는 확인 후 기록한다.
