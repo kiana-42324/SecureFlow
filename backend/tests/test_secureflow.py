@@ -1,4 +1,5 @@
-import unittest, tempfile, os
+import unittest, tempfile, os, uuid
+from urllib.parse import urlsplit,urlunsplit,parse_qsl,urlencode,quote
 from fastapi.testclient import TestClient
 from secureflow.app import app
 from secureflow.normalize import normalize,deduplicate
@@ -12,10 +13,36 @@ def envelope(raw,sha="a"*40,status="success",scope="test"):
 
 class Workflows(unittest.TestCase):
     def setUp(self):
-        self.tmp=tempfile.TemporaryDirectory();os.environ["SECUREFLOW_DB"]=self.tmp.name+"/db.sqlite"
+        self.tmp=tempfile.TemporaryDirectory();self.original_db=os.environ.pop("DATABASE_URL",None)
+        self.original_sqlite=os.environ.get("SECUREFLOW_DB")
+        self.pg_url=os.environ.get("SECUREFLOW_TEST_POSTGRES_URL")
+        self.schema=None
+        if self.pg_url:
+            import psycopg
+            from psycopg import sql
+            self.schema="sf_test_"+uuid.uuid4().hex
+            with psycopg.connect(self.pg_url,autocommit=True) as pg:
+                pg.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(self.schema)))
+            parts=urlsplit(self.pg_url)
+            query=dict(parse_qsl(parts.query));query["options"]="-c search_path="+self.schema
+            os.environ["DATABASE_URL"]=urlunsplit((parts.scheme,parts.netloc,parts.path,urlencode(query,quote_via=quote),parts.fragment))
+        else:
+            os.environ["SECUREFLOW_DB"]=self.tmp.name+"/db.sqlite"
         self.client=TestClient(app);self.client.__enter__()
     def tearDown(self):
-        self.client.__exit__(None,None,None);self.tmp.cleanup();os.environ.pop("SECUREFLOW_DB",None)
+        try:
+            self.client.__exit__(None,None,None)
+            if self.pg_url and self.schema:
+                import psycopg
+                from psycopg import sql
+                with psycopg.connect(self.pg_url,autocommit=True) as pg:
+                    pg.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(self.schema)))
+        finally:
+            self.tmp.cleanup()
+            if self.original_db is not None: os.environ["DATABASE_URL"]=self.original_db
+            else: os.environ.pop("DATABASE_URL",None)
+            if self.original_sqlite is not None: os.environ["SECUREFLOW_DB"]=self.original_sqlite
+            else: os.environ.pop("SECUREFLOW_DB",None)
     def scan(self,raw,**kw):
         r=self.client.post("/api/scans",json=envelope(raw,**kw));self.assertEqual(r.status_code,201,r.text);return r.json()
     def test_dedup_and_failure(self):

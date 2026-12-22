@@ -61,6 +61,7 @@ PYTHONPATH=backend python -m unittest discover -s backend/tests -v
 - [03. 정규화·취약점 관리 API](docs/03-api.md)
 - [04. React 대시보드](docs/04-dashboard.md)
 - [05. 검증 결과 및 한계](docs/05-validation.md)
+- [06. PostgreSQL 실환경 검증](docs/06-postgresql.md)
 
 ## 상태
-로컬 SQLite 테스트, 실제 Aetheria 검사, [GitHub Actions 원격 빌드·보안 검사](https://github.com/kiana-42324/SecureFlow/actions) 성공 확인. PostgreSQL 연결, GitHub API 결과 자동 수집, 실제 PR 차단 정책, UI 시각 검증은 후속 확인 대상이다. 원본 Aetheria 저장소와 운영 배포는 변경하지 않는다. 상세 보안 결과와 민감한 데이터는 Git에 넣지 않는다.
+로컬 SQLite 테스트, 실제 Aetheria 검사, [GitHub Actions 원격 빌드·보안 검사](https://github.com/kiana-42324/SecureFlow/actions) 성공 확인. PostgreSQL 17.12 연결 및 테스트 6개 통과. Docker Compose 실제 기동, GitHub API 결과 자동 수집, 실제 PR 차단 정책, UI 시각 검증은 후속 확인 대상이다. 원본 Aetheria 저장소와 운영 배포는 변경하지 않는다. 상세 보안 결과와 민감한 데이터는 Git에 넣지 않는다.
