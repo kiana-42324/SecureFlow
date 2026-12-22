@@ -2,6 +2,7 @@ import json, os, re, uuid
 from contextlib import asynccontextmanager
 from datetime import datetime,timezone,date
 from fastapi import FastAPI, HTTPException, Request
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field, ValidationError
 from typing import Literal
 from .db import connect,initialize
@@ -17,6 +18,7 @@ async def lifespan(app):
     initialize()
     yield
 app=FastAPI(title="SecureFlow",version="0.1.0",lifespan=lifespan)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost","127.0.0.1","testserver"])
 # Local-only prototype: reject cross-origin mutation requests and cap request size.
 @app.middleware("http")
 async def local_requests(request: Request,call_next):

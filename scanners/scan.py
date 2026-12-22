@@ -16,8 +16,12 @@ def main():
     p.add_argument("--target",type=Path,required=True);p.add_argument("--output",type=Path,required=True)
     p.add_argument("--project",required=True);p.add_argument("--osv",default="osv-scanner")
     p.add_argument("--semgrep",default="semgrep")
+    p.add_argument("--lockfile",default="package-lock.json")
     a=p.parse_args(); target=a.target.resolve(); out=a.output.resolve(); out.mkdir(parents=True,exist_ok=True)
     root=Path(__file__).resolve().parent
+    lock=(target/a.lockfile).resolve()
+    if not lock.is_relative_to(target) or not lock.is_file(): raise SystemExit("Lockfile must exist inside checkout")
+    lock_rel=lock.relative_to(target).as_posix()
     if subprocess.check_output(["git","status","--porcelain"],cwd=target,text=True).strip():
         raise SystemExit("Use a clean checkout so commit attribution is reliable.")
     sha=subprocess.check_output(["git","rev-parse","HEAD"],cwd=target,text=True).strip()
@@ -26,7 +30,7 @@ def main():
     env.update(XDG_CONFIG_HOME=str(config),XDG_CACHE_HOME=str(cache))
     specs=[("semgrep",a.semgrep,["scan","--config",str(root/"rules.yml"),"--metrics","off","--disable-version-check","--json","."],
             hashlib.sha256((root/"rules.yml").read_bytes()).hexdigest()), 
-           ("osv",a.osv,["scan","source","--lockfile","package-lock.json","--format","json"],"npm-lockfile-v1")]
+           ("osv",a.osv,["scan","source","--lockfile",lock_rel,"--format","json"],"npm-lockfile-v1:"+lock_rel)]
     bad=False
     import sys
     sys.path.insert(0,str(root.parent/"backend"))
