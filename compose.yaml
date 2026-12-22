@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: secureflow
+      POSTGRES_USER: secureflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a local-only password in .env}
+    volumes:
+      - secureflow_db:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U secureflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+volumes:
+  secureflow_db:

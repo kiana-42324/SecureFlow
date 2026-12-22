@@ -13,11 +13,11 @@ rules:
     message: Verify that raw HTML input is trusted or sanitized.
     metadata:
       cwe: CWE-79
-    pattern: <... dangerouslySetInnerHTML={$VALUE} ... />
+    pattern-regex: '\bdangerouslySetInnerHTML\s*='
   - id: js-insecure-http-fetch
     languages: [javascript, typescript]
     severity: WARNING
     message: Cleartext HTTP request; assess transport protection.
     metadata:
       cwe: CWE-319
-    pattern: fetch("http://...", ...)
+    pattern-regex: '\bfetch\s*\(\s*["'']http://'
