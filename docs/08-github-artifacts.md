@@ -24,3 +24,14 @@ GitHub의 [Artifacts REST API](https://docs.github.com/en/rest/actions/artifacts
 개인 토큰을 요구하지 않는 실제 REST 통합 테스트를 위해 별도의 `workflow_run` 검증을 추가했다. 자체 비공개 저장소 main의 push 또는 수동 보안 검사만 대상으로 제한하고, Actions read 및 contents read의 GitHub 실행 토큰을 사용한다. 독립 SQLite DB를 실행해 실제 artifact를 두 번 수집하고 두 검사 레코드만 남는지 검증한다. 이 테스트의 DB는 CI 실행 후 폐기된다. 사용자의 지속적 로컬 수집에는 앞서 설명한 최소 권한 토큰과 `--watch`가 필요하다.
 
 로컬 테스트는 SQLite와 PostgreSQL 17.12 각각 13/13 통과했다. 원격 PostgreSQL 서비스 테스트와 artifact import verification 결과는 확인 후 기록한다.
+
+## 실제 원격·로컬 통합 검증 (2026-12-22)
+
+- [GitHub Actions validation run 50999697330](https://github.com/kiana-42324/SecureFlow/actions/runs/50999697330): SQLite 13개 테스트, React 빌드, PostgreSQL 17 서비스 기반 테스트 모두 성공.
+- [security gate 50999697423](https://github.com/kiana-42324/SecureFlow/actions/runs/50999697423): SAST/SCA, 최소화 artifact 업로드 성공. 이 실행의 artifact ID 17522416903은 671 바이트.
+- [import verification 50999772379](https://github.com/kiana-42324/SecureFlow/actions/runs/50999772379): 앞선 security run 50999651312의 실제 GitHub artifact에 자체 실행 토큰으로 인증, 다운로드, 검증, 로컬 API로 2개 검사 저장. 두 번째 수집에서도 같은 검사 ID가 유지되고 duplicate=true, 총 2개 기록 검증 성공.
+- 클라우드 컴퓨터에서도 연결된 GitHub 도구로 별도의 실제 artifact ID 17522416903을 내려받아 GitHub 제공 SHA-256과 일치 확인. SecureFlow CLI로 PostgreSQL 17.12의 테스트 DB에 두 번 가져오기 실행; 두 검사 모두 성공, 두 번째는 중복 처리, 최종 정확히 2개 기록 확인. 개인 토큰을 조회하거나 발급하지 않았다.
+
+### 문제 해결 기록
+첫 import workflow는 아직 artifact 모듈이 없었던 과거 보안 검사 커밋의 완료 이벤트를 받아 실패했다. 이후 현재 모듈이 존재하는 실제 artifact의 인증 가져오기는 성공했다. 과거 커밋을 다시 처리할 경우 계약 파일 부재를 명시하고 테스트를 건너뛰도록 가드를 추가했다.
+클라우드 로컬 가져오기는 HTTPX의 환경 SOCKS proxy 의존성 때문에 첫 시도가 실패했다. 로컬 API 클라이언트를 trust_env=False로 분리해 프록시를 경유하지 않게 하고 GitHub 원격 클라이언트에는 환경 프록시를 허용하며 SOCKS 의존성을 명시했다. 재실행 성공. 로컬·원격 실제 경로와 장기 서비스 실행은 구분한다.

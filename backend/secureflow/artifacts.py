@@ -140,24 +140,25 @@ def main():
     p.add_argument("--watch",type=int,metavar="SECONDS",help="Repeat --latest every N seconds (minimum 60)")
     a=p.parse_args()
     if a.watch and (not a.latest or a.watch<60 or a.run_id or a.archive):p.error("--watch needs --latest and interval >=60 seconds")
-    with httpx.Client(timeout=30,follow_redirects=False) as client:
+    with httpx.Client(timeout=30,follow_redirects=False,trust_env=False) as local:
         if a.archive:
             if not a.artifact_id or not a.head_sha: p.error("Archive import requires verified artifact id and head sha")
             if a.archive.stat().st_size>MAX_BYTES:raise ValueError("Artifact exceeds limit")
             reports=decode_archive(a.archive.read_bytes(),a.repo,a.artifact_id,a.head_sha)
+            print(json.dumps(ingest(local,reports,a.api)))
         elif a.run_id or a.latest:
             token=os.environ.get("SECUREFLOW_GITHUB_TOKEN","")
-            while True:
-                try:
-                    run_id=a.run_id or latest_run(client,a.repo,token,a.branch)
-                    reports=fetch_reports(client,a.repo,token,run_id,a.branch)
-                    print(json.dumps(ingest(client,reports,a.api)),flush=True)
-                except (ValueError,httpx.HTTPError,zipfile.BadZipFile) as e:
-                    if not a.watch:raise
-                    # Do not print remote URLs or exception detail that may contain a signed link.
-                    print("Import deferred: "+type(e).__name__,file=os.sys.stderr,flush=True)
-                if not a.watch:return
-                time.sleep(a.watch)
+            # Honor network proxy configuration for GitHub only. Never send local API data through external proxies.
+            with httpx.Client(timeout=30,follow_redirects=False) as remote:
+                while True:
+                    try:
+                        run_id=a.run_id or latest_run(remote,a.repo,token,a.branch)
+                        reports=fetch_reports(remote,a.repo,token,run_id,a.branch)
+                        print(json.dumps(ingest(local,reports,a.api)),flush=True)
+                    except (ValueError,httpx.HTTPError,zipfile.BadZipFile) as e:
+                        if not a.watch:raise
+                        print("Import deferred: "+type(e).__name__,file=os.sys.stderr,flush=True)
+                    if not a.watch:return
+                    time.sleep(a.watch)
         else: p.error("Provide --run-id, --latest or --archive")
-        print(json.dumps(ingest(client,reports,a.api)))
 if __name__=="__main__": main()
