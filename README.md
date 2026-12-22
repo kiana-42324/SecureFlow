@@ -63,4 +63,4 @@ PYTHONPATH=backend python -m unittest discover -s backend/tests -v
 - [05. 검증 결과 및 한계](docs/05-validation.md)
 
 ## 상태
-로컬 SQLite 테스트 및 실제 Aetheria 검사 완료. PostgreSQL 연결, GitHub API 결과 자동 수집, 원격 CI 실행 및 실제 PR 차단 정책, UI 시각 검증은 후속 확인 대상이다. 원본 Aetheria 저장소와 운영 배포는 변경하지 않는다. 상세 보안 결과와 민감한 데이터는 Git에 넣지 않는다.
+로컬 SQLite 테스트, 실제 Aetheria 검사, [GitHub Actions 원격 빌드·보안 검사](https://github.com/kiana-42324/SecureFlow/actions) 성공 확인. PostgreSQL 연결, GitHub API 결과 자동 수집, 실제 PR 차단 정책, UI 시각 검증은 후속 확인 대상이다. 원본 Aetheria 저장소와 운영 배포는 변경하지 않는다. 상세 보안 결과와 민감한 데이터는 Git에 넣지 않는다.
