@@ -1,15 +1,66 @@
 # SecureFlow
 
-소프트웨어 보안 점검 결과를 통합하고 취약점 조치 및 재검증을 관리하는 DevSecOps 포트폴리오 프로젝트.
+DevSecOps 기반 보안 점검·취약점 관리 로컬 MVP. 코드와 의존성 검사 결과를 정규화하고, 조치 이력 및 재검증을 관리한다.
 
-## 목적
-- GitHub Actions에서 SAST 및 SCA 검사
-- 결과 정규화, 위험도·정오탐 검토, 조치 추적
-- 결과 이력과 정책 검증을 포함한 재현 가능한 보안 보고서
-- 자체 소유의 Aetheria 공개 저장소를 읽기 전용 사례로 활용. 실제 서비스의 최신 코드·취약점 상태를 추정하지 않는다.
+## 아키텍처
 
-## 진행 기록
-- [01. 요구사항·설계 및 환경](docs/01-design.md)
-- 이후 단계별 문서는 구현·검증 완료 후 추가한다.
+```text
+Local Git checkout -> Semgrep / OSV-Scanner -> JSON envelope
+       -> FastAPI + SQLite (PostgreSQL optional) -> React dashboard
+       -> Compare / triage / policy evaluation
+```
 
-이 프로젝트는 개인용 로컬 MVP이며 공개 다중 사용자 서비스로 배포하지 않는다.
+## 실행 방법
+
+Python 3.12 및 Node 22+가 필요하다. 먼저 의존성을 설치한다.
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+pip install -r requirements-scanners.txt
+(cd frontend && npm ci)
+```
+
+터미널 1 (API):
+
+```sh
+PYTHONPATH=backend python -m uvicorn secureflow.app:app --host 127.0.0.1 --port 8000
+```
+
+터미널 2 (UI):
+
+```sh
+cd frontend && npm run dev
+```
+
+브라우저에서 http://127.0.0.1:5173/ 를 연다. 기본 데이터베이스는 data/secureflow.sqlite. 외부 공개용이 아니며 호스트 바인딩을 임의로 넓히지 않는다.
+
+## 보안 검사
+
+Semgrep과 공식 OSV-Scanner v2.8.1을 설치해 PATH에 배치한다. 깨끗한 로컬 Git 사본만 사용한다.
+
+```sh
+python scanners/scan.py --target /path/to/aetheria --project Aetheria --output reports/baseline
+PYTHONPATH=backend python -m secureflow.cli reports/baseline/semgrep.json
+PYTHONPATH=backend python -m secureflow.cli reports/baseline/osv.json
+```
+
+다른 npm 프로젝트의 lockfile이 루트에 없으면 `--lockfile frontend/package-lock.json` 옵션을 이용한다.
+기준선과 수정된 커밋을 같은 설정으로 검사한 뒤 UI에서 비교하거나 `python scanners/gate.py reports/base/semgrep.json reports/candidate/semgrep.json` 으로 로컬 정책을 검사한다. 새로운 HIGH/CRITICAL 또는 실패·미분류는 정상 통과가 아니다. 조치 상태는 보고서 검토 후 결정한다.
+
+## 테스트
+```sh
+PYTHONPATH=backend python -m unittest discover -s backend/tests -v
+(cd frontend && npm run build)
+```
+
+## 개발 기록
+- [01. 요구사항과 환경 설계](docs/01-design.md)
+- [02. 실제 검사기 구축 및 기준선](docs/02-scanner.md)
+- [03. 정규화·취약점 관리 API](docs/03-api.md)
+- [04. React 대시보드](docs/04-dashboard.md)
+- [05. 검증 결과 및 한계](docs/05-validation.md)
+
+## 상태
+로컬 SQLite 테스트 및 실제 Aetheria 검사 완료. PostgreSQL 연결, GitHub API 결과 자동 수집, 원격 CI 실행 및 실제 PR 차단 정책, UI 시각 검증은 후속 확인 대상이다. 원본 Aetheria 저장소와 운영 배포는 변경하지 않는다. 상세 보안 결과와 민감한 데이터는 Git에 넣지 않는다.
