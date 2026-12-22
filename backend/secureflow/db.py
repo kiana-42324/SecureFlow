@@ -14,6 +14,7 @@ SCHEMA = (
  exception_until TEXT, UNIQUE(project_id,tool,scope,fingerprint))""",
 """CREATE TABLE IF NOT EXISTS observations(scan_id TEXT NOT NULL REFERENCES scans(id),finding_id TEXT NOT NULL REFERENCES findings(id),
  severity TEXT NOT NULL, PRIMARY KEY(scan_id,finding_id))""",
+"""CREATE TABLE IF NOT EXISTS artifact_imports(source_id TEXT PRIMARY KEY, digest TEXT NOT NULL, scan_id TEXT NOT NULL REFERENCES scans(id))""",
 """CREATE TABLE IF NOT EXISTS triage_events(id TEXT PRIMARY KEY,finding_id TEXT NOT NULL REFERENCES findings(id),
  status TEXT NOT NULL,note TEXT NOT NULL,scan_id TEXT, created_at TEXT NOT NULL)""",
 )

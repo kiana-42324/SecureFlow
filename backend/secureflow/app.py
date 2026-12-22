@@ -1,4 +1,4 @@
-import json, os, re, uuid
+import json, os, re, uuid, hashlib
 from contextlib import asynccontextmanager
 from datetime import datetime,timezone,date
 from fastapi import FastAPI, HTTPException, Request
@@ -30,7 +30,7 @@ async def local_requests(request: Request,call_next):
     return await call_next(request)
 
 class Report(BaseModel):
-    project: str=Field(min_length=1,max_length=100,pattern=r"^[\w .-]+$")
+    project: str=Field(min_length=1,max_length=100,pattern=r"^[\w ./-]+$")
     commit_sha: str=Field(pattern=r"^[a-fA-F0-9]{7,64}$")
     tool: Literal["semgrep","osv","sarif"]
     tool_version: str=Field(min_length=1,max_length=150)
@@ -39,6 +39,7 @@ class Report(BaseModel):
     duration_seconds: float|None=Field(default=None,ge=0,le=86400)
     error: str|None=Field(default=None,max_length=300)
     report: dict|None=None
+    source_id: str|None=Field(default=None,max_length=200,pattern=r"^[A-Za-z0-9_.:/-]+$")
 
 class Triage(BaseModel):
     status: Literal["open","reviewing","fixing","false_positive","exception"]
@@ -89,10 +90,21 @@ async def ingest(request:Request):
             status="failed";error="Invalid or incomplete scanner output"
         if len(findings)>10000: raise HTTPException(413,"Too many findings")
     t=now();sid=uid(); pid=key("project",data.project)
+    digest=hashlib.sha256(json.dumps(data.model_dump(mode="json"),sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()).hexdigest()
     with connect() as db:
         db.execute("INSERT INTO projects VALUES(?,?,?) ON CONFLICT(id) DO NOTHING",(pid,data.project,t))
         db.execute("INSERT INTO scans VALUES(?,?,?,?,?,?,?,?,?,?)",
             (sid,pid,data.commit_sha.lower(),data.tool,data.tool_version,data.scope,status,data.duration_seconds,error,t))
+        if data.source_id:
+            inserted=db.execute("INSERT INTO artifact_imports VALUES(?,?,?) ON CONFLICT(source_id) DO NOTHING RETURNING scan_id",
+                (data.source_id,digest,sid)).fetchone()
+            if inserted is None:
+                existing=row(db.execute("SELECT * FROM artifact_imports WHERE source_id=?",(data.source_id,)).fetchone())
+                db.execute("DELETE FROM scans WHERE id=?",(sid,))
+                if existing["digest"]!=digest:raise HTTPException(409,"Source identifier conflicts with another report")
+                previous=row(db.execute("SELECT status FROM scans WHERE id=?",(existing["scan_id"],)).fetchone())
+                count=row(db.execute("SELECT COUNT(*) AS total FROM observations WHERE scan_id=?",(existing["scan_id"],)).fetchone())["total"]
+                return {"scan_id":existing["scan_id"],"status":previous["status"],"findings":count if previous["status"]=="success" else None,"duplicate":True}
         for f in findings:
             fid=key(pid,data.tool,data.scope,f["fingerprint"])
             db.execute("""INSERT INTO findings VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)

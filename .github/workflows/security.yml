@@ -18,7 +18,7 @@ jobs:
           python-version: '3.12'
       - name: Install scanner tools
         run: |
-          python -m pip install -r requirements-scanners.txt
+          python -m pip install -r requirements-scanners.txt -r requirements.txt
           curl --fail --location --silent --show-error https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64 -o "$RUNNER_TEMP/osv-scanner"
           echo "57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f  $RUNNER_TEMP/osv-scanner" | sha256sum --check
           chmod 755 "$RUNNER_TEMP/osv-scanner"
@@ -34,4 +34,15 @@ jobs:
           python scanners/scan.py --target "$RUNNER_TEMP/sf-base" --project SecureFlow --lockfile frontend/package-lock.json --output reports/base --osv "$RUNNER_TEMP/osv-scanner"
           python scanners/gate.py reports/base/semgrep.json reports/candidate/semgrep.json
           python scanners/gate.py reports/base/osv.json reports/candidate/osv.json
-      # No raw report uploads. Only scanner status and aggregate counts appear in logs.
+      - name: Export minimized report transport (private repository only)
+        if: always() && github.event_name != 'pull_request' && github.event.repository.private == true
+        run: python scanners/export_artifact.py reports/candidate reports/transport
+      - name: Upload minimized report transport
+        if: always() && github.event_name != 'pull_request' && github.event.repository.private == true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: secureflow-reports
+          path: reports/transport/*.json
+          if-no-files-found: error
+          retention-days: 7
+      # Never upload raw scanner reports, source snippets, tokens, or secrets.
