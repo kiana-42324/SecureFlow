@@ -1,2 +1,15 @@
 # SecureFlow
-DevSecOps portfolio: software security scanning, vulnerability triage and remediation verification.
+
+소프트웨어 보안 점검 결과를 통합하고 취약점 조치 및 재검증을 관리하는 DevSecOps 포트폴리오 프로젝트.
+
+## 목적
+- GitHub Actions에서 SAST 및 SCA 검사
+- 결과 정규화, 위험도·정오탐 검토, 조치 추적
+- 결과 이력과 정책 검증을 포함한 재현 가능한 보안 보고서
+- 자체 소유의 Aetheria 공개 저장소를 읽기 전용 사례로 활용. 실제 서비스의 최신 코드·취약점 상태를 추정하지 않는다.
+
+## 진행 기록
+- [01. 요구사항·설계 및 환경](docs/01-design.md)
+- 이후 단계별 문서는 구현·검증 완료 후 추가한다.
+
+이 프로젝트는 개인용 로컬 MVP이며 공개 다중 사용자 서비스로 배포하지 않는다.
