@@ -13,3 +13,5 @@ raw report, demo SQLite DB, 토큰/비밀번호 및 소스 스니펫은 저장�
 
 ## CI 보안 검사 추가
 `.github/workflows/security.yml`을 추가하여 이 저장소 자체의 SAST/SCA 검사를 push·PR 시 실행하고, PR에서는 base commit의 별도 worktree 검사와 비교하도록 구성했다. OSV 바이너리는 로컬에서 받은 고정 버전의 SHA-256으로 고정했으며 GitHub Actions는 commit SHA를 사용한다. 최소 읽기 권한, 자격증명 보존 해제, raw 보고서 미업로드를 적용했다. GitHub에서 실제 branch protection을 켜지 않았으므로 검사 결과를 병합 필수로 강제하지는 않는다. 외부 프로젝트에는 workflow를 설치하지 않았다. 원격 실행 결과는 별도로 확인한다.
+
+추가로 SecureFlow 자체의 최종 보안 파이프라인을 같은 로컬 도구로 실행한 결과 Semgrep 성공, 제한 규칙 0건(2.602초), OSV-Scanner 성공, 0건(1.816초)이었다. 이 수치는 해당 체크아웃과 당시의 도구·규칙·데이터베이스 기준이며 보안 보장이 아니다.
