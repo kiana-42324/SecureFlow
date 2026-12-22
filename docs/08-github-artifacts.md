@@ -35,3 +35,8 @@ GitHub의 [Artifacts REST API](https://docs.github.com/en/rest/actions/artifacts
 ### 문제 해결 기록
 첫 import workflow는 아직 artifact 모듈이 없었던 과거 보안 검사 커밋의 완료 이벤트를 받아 실패했다. 이후 현재 모듈이 존재하는 실제 artifact의 인증 가져오기는 성공했다. 과거 커밋을 다시 처리할 경우 계약 파일 부재를 명시하고 테스트를 건너뛰도록 가드를 추가했다.
 클라우드 로컬 가져오기는 HTTPX의 환경 SOCKS proxy 의존성 때문에 첫 시도가 실패했다. 로컬 API 클라이언트를 trust_env=False로 분리해 프록시를 경유하지 않게 하고 GitHub 원격 클라이언트에는 환경 프록시를 허용하며 SOCKS 의존성을 명시했다. 재실행 성공. 로컬·원격 실제 경로와 장기 서비스 실행은 구분한다.
+
+
+## 최종 보완 커밋 원격 검증
+
+커밋 `09a6d96f7e98c806c2bb1418b4faa5e93d189f0b`의 [SQLite/React/PostgreSQL 검증](https://github.com/kiana-42324/SecureFlow/actions/runs/51000172073), [보안 검사 및 artifact 업로드](https://github.com/kiana-42324/SecureFlow/actions/runs/51000171988), [실제 GitHub 인증 다운로드 및 중복 수집 검증](https://github.com/kiana-42324/SecureFlow/actions/runs/51000279743) 모두 성공을 확인했다. 해당 문서만 추가하는 커밋은 CI를 생략한다.
