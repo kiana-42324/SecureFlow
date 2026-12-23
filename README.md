@@ -34,7 +34,7 @@ PYTHONPATH=backend python -m uvicorn secureflow.app:app --host 127.0.0.1 --port 
 cd frontend && npm run dev
 ```
 
-브라우저에서 http://127.0.0.1:5173/ 를 연다. 기본 데이터베이스는 data/secureflow.sqlite. 외부 공개용이 아니며 호스트 바인딩을 임의로 넓히지 않는다.
+브라우저에서 http://127.0.0.1:5173/ 를 연다. 기본 데이터베이스는 data/secureflow.sqlite.
 
 ## 보안 검사
 
@@ -66,4 +66,4 @@ PYTHONPATH=backend python -m unittest discover -s backend/tests -v
 - [08. GitHub 검사 보고서 자동 수집](docs/08-github-artifacts.md)
 
 ## 상태
-로컬 SQLite 테스트, 실제 Aetheria 검사, [GitHub Actions 원격 빌드·보안 검사](https://github.com/kiana-42324/SecureFlow/actions) 성공 확인. PostgreSQL 17.12 연결 및 테스트 6개 통과. GitHub Actions 최소화 artifact와 REST API 자동 수집 CLI 구현. Docker Compose 자체 기동, 사용자 토큰 기반 지속 실행, 실제 PR 차단 정책, UI 시각 검증은 추가 검증 대상이다. 2026-12-23 사용자 요청에 따라 검증 패치를 원본 Aetheria main에 반영하고 원격 main 재검증을 완료했다. 운영 배포는 별도 수행하지 않았다. 상세 보안 결과와 민감한 데이터는 Git에 넣지 않는다.
+로컬 SQLite 테스트, 실제 Aetheria 검사, [GitHub Actions 원격 빌드·보안 검사](https://github.com/kiana-42324/SecureFlow/actions) 성공 확인. PostgreSQL 17.12 연결 및 테스트 6개 통과. GitHub Actions 최소화 artifact와 REST API 자동 수집 CLI 구현. Docker Compose 자체 기동, 사용자 토큰 기반 지속 실행, 실제 PR 차단 정책, UI 시각 검증은 추가 검증 대상이다. 검증 패치를 원본 Aetheria main에 반영하고 원격 main 재검증을 완료했다. 운영 배포는 별도 수행하지 않았다. 상세 보안 결과와 민감한 데이터는 Git에 넣지 않는다.
